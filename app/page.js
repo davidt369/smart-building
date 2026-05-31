@@ -7,6 +7,27 @@ export default function SmartHomeDashboard() {
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState(null);
   const [pestanaActiva, setPestanaActiva] = useState('arquitectura');
+  const [topology, setTopology] = useState(null);
+  const [healthInfo, setHealthInfo] = useState(null);
+  const [flowId, setFlowId] = useState(null);
+  const [flowResult, setFlowResult] = useState(null);
+  const [policyResult, setPolicyResult] = useState(null);
+  const [loadingAction, setLoadingAction] = useState(false);
+  const [boliviaTime, setBoliviaTime] = useState(new Date().toLocaleString('es-BO', { timeZone: 'America/La_Paz' }));
+  const [flowSrc, setFlowSrc] = useState('');
+  const [flowDst, setFlowDst] = useState('');
+  const [consumo, setConsumo] = useState({
+    totalW: 12.4,
+    items: [
+      { name: 'Servidor local', powerW: 7.0 },
+      { name: 'Cámara frontal', powerW: 2.1 },
+      { name: 'Router y AP', powerW: 2.0 },
+      { name: 'Sensores y actuadores', powerW: 1.3 },
+    ],
+    voltage: 230,
+    batteryPercent: 96,
+    estimateBsPerKwh: 0.80
+  });
 
   // Telemetría avanzada para cumplir con el análisis de señales
   const [telemetria, setTelemetria] = useState({
@@ -68,8 +89,19 @@ export default function SmartHomeDashboard() {
           anchoBandaUsado: parseFloat((4.5 + Math.random() * 2).toFixed(1))
         };
       });
+      // Simular consumo eléctrico leve
+      setConsumo(prev => {
+        const items = prev.items.map(it => ({ ...it, powerW: Math.max(0.1, +(it.powerW + (Math.random() * 0.4 - 0.2)).toFixed(2)) }));
+        const totalW = +(items.reduce((s, i) => s + i.powerW, 0)).toFixed(2);
+        return { ...prev, items, totalW, batteryPercent: Math.max(40, Math.min(100, prev.batteryPercent + (Math.random()*1-0.5))) };
+      });
     }, 2000);
     return () => clearInterval(intervalSimulacion);
+  }, []);
+
+  useEffect(() => {
+    const t = setInterval(() => setBoliviaTime(new Date().toLocaleString('es-BO', { timeZone: 'America/La_Paz' })), 1000);
+    return () => clearInterval(t);
   }, []);
 
   // Sincronización real con Packet Tracer
@@ -91,6 +123,89 @@ export default function SmartHomeDashboard() {
     const intervaloRed = setInterval(obtenerDatos, 5000);
     return () => clearInterval(intervaloRed);
   }, []);
+
+  // --- API helpers desde la UI hacia los endpoints proxy ---
+  const fetchTopology = async () => {
+    try {
+      setLoadingAction(true);
+      const res = await fetch('/api/pt/topology');
+      const data = await res.json();
+      setTopology(data);
+    } catch (err) {
+      console.error(err);
+    } finally {
+      setLoadingAction(false);
+    }
+  };
+
+  const fetchHealth = async () => {
+    try {
+      setLoadingAction(true);
+      const res = await fetch('/api/pt/health');
+      const data = await res.json();
+      setHealthInfo(data);
+    } catch (err) {
+      console.error(err);
+    } finally {
+      setLoadingAction(false);
+    }
+  };
+
+  const startFlowAnalysis = async (srcIp, dstIp) => {
+    try {
+      setLoadingAction(true);
+      const res = await fetch('/api/pt/flow-analysis', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ sourceIP: srcIp, destIP: dstIp }),
+      });
+      const data = await res.json();
+      // response may include request id or task id
+      const id = data.flowAnalysisId || data.requestId || data.id || data.response?.flowAnalysisId;
+      setFlowId(id);
+      setFlowResult(null);
+      return id;
+    } catch (err) {
+      console.error(err);
+    } finally {
+      setLoadingAction(false);
+    }
+  };
+
+  const pollFlowResult = async (id) => {
+    if (!id) return;
+    try {
+      setLoadingAction(true);
+      const res = await fetch(`/api/pt/flow-analysis?id=${encodeURIComponent(id)}`);
+      const data = await res.json();
+      setFlowResult(data);
+      return data;
+    } catch (err) {
+      console.error(err);
+    } finally {
+      setLoadingAction(false);
+    }
+  };
+
+  const applyQoSForCameras = async () => {
+    try {
+      setLoadingAction(true);
+      // seleccionar dispositivos con 'cam' o 'web' en el nombre
+      const cams = (datos.dispositivosIoT || []).filter(h => (h.hostName||'').toLowerCase().includes('cam') || (h.hostName||'').toLowerCase().includes('web'));
+      const deviceList = cams.map(c => ({ deviceIp: c.hostIp, deviceName: c.hostName }));
+      const res = await fetch('/api/pt/policy', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ policyTag: 'QoS-Cameras', deviceList }),
+      });
+      const data = await res.json();
+      setPolicyResult(data);
+    } catch (err) {
+      console.error(err);
+    } finally {
+      setLoadingAction(false);
+    }
+  };
 
   if (cargando) return <div className="p-10 text-center text-slate-400 bg-slate-900 min-h-screen">Iniciando simulador de red...</div>;
 
@@ -139,10 +254,13 @@ export default function SmartHomeDashboard() {
       <div className="max-w-7xl mx-auto">
 
         <header className="mb-8 border border-slate-800/70 bg-slate-950/60 backdrop-blur rounded-3xl p-6 md:p-8 shadow-2xl shadow-slate-950/40 flex flex-col md:flex-row justify-between items-start gap-6">
-          <div>
+            <div>
             <span className="text-xs font-bold tracking-widest text-blue-500 uppercase">Proyecto Final - Análisis de Sistemas y Señales</span>
             <h1 className="text-3xl md:text-4xl font-black tracking-tight text-white mt-1">Diseño de una Red Smart Home basada en IoT</h1>
+            {/* PDF: teoría */}
             <p className="text-slate-300 text-sm mt-2 max-w-2xl">Arquitectura, medios de transmisión, análisis de señales, diseño técnico y simulación orientados al tema Grupo 7.</p>
+            <p className="text-slate-400 text-sm mt-1">Dirigido a: propietarios y técnicos que instalan o mantienen redes domésticas inteligentes, docentes y estudiantes que analizan señales y comportamiento de dispositivos.</p>
+            {/* /PDF */}
           </div>
           <div className="bg-slate-900/80 px-4 py-3 rounded-2xl border border-slate-700 text-xs min-w-[260px]">
             <div className="flex justify-between gap-6 border-b border-slate-700 pb-2 mb-2">
@@ -152,6 +270,12 @@ export default function SmartHomeDashboard() {
             <div className="flex justify-between gap-6">
               <span className="text-slate-400">Network Controller:</span>
               <span className="font-bold text-blue-400 animate-pulse">Sincronizado</span>
+            </div>
+            <div className="mt-2 text-xs text-slate-300">Hora Bolivia: <span className="font-mono">{boliviaTime}</span></div>
+            <div className="mt-3 flex gap-2">
+              <button onClick={fetchHealth} className="text-xs px-3 py-1 bg-indigo-600/80 hover:bg-indigo-500 rounded-md">Ver Health</button>
+              <button onClick={fetchTopology} className="text-xs px-3 py-1 bg-emerald-600/80 hover:bg-emerald-500 rounded-md">Cargar Topología</button>
+              <button onClick={() => applyQoSForCameras()} className="text-xs px-3 py-1 bg-amber-600/80 hover:bg-amber-500 rounded-md">Aplicar QoS Cámaras</button>
             </div>
           </div>
         </header>
@@ -173,154 +297,166 @@ export default function SmartHomeDashboard() {
           <button onClick={() => setPestanaActiva('senales')} className={`pb-3 px-4 font-medium border-b-2 transition-colors ${pestanaActiva === 'senales' ? 'border-blue-500 text-blue-400 font-bold' : 'border-transparent text-slate-400'}`}>3. Señales y simulación</button>
         </nav>
 
-        {pestanaActiva === 'arquitectura' && (
-          <div className="space-y-8">
-            <section className="grid grid-cols-1 md:grid-cols-3 gap-4">
-              {zonas.map(zona => (
-                <div key={zona.nombre} className="bg-slate-900/60 border border-slate-800 rounded-2xl p-5">
-                  <h2 className="text-sm font-bold text-white uppercase tracking-wider">{zona.nombre}</h2>
-                  <p className="text-sm text-slate-300 mt-2">{zona.detalle}</p>
-                </div>
-              ))}
-            </section>
-
-            <section className="bg-slate-950/60 border border-slate-800 rounded-2xl p-6">
-              <h2 className="text-lg font-bold text-slate-200 mb-4 border-l-4 border-blue-500 pl-3">7.1 Descripción del escenario</h2>
-              <p className="text-sm text-slate-300 leading-7">
-                Se propone una vivienda inteligente con control centralizado de confort, iluminación, videovigilancia y monitoreo ambiental. La red prioriza automatización local, acceso remoto seguro y una segmentación básica para separar administración, IoT, seguridad e invitados.
-              </p>
-            </section>
-
-            <section>
-              <h2 className="text-lg font-bold text-slate-200 mb-4 border-l-4 border-blue-500 pl-3">7.2 Arquitectura de red</h2>
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                {datos.infraestructura.map(equipo => (
-                  <div key={equipo.id} className="bg-slate-900/60 p-4 rounded-2xl border border-slate-800">
-                    <div className="flex justify-between">
-                      <h3 className="font-bold text-sm">{equipo.hostname || 'Switch/Router'}</h3>
-                      <span className={`text-[10px] px-2 py-0.5 rounded ${equipo.reachabilityStatus === 'Reachable' ? 'bg-green-500/20 text-green-400' : 'bg-red-500/20 text-red-400'}`}>
-                        {equipo.reachabilityStatus === 'Reachable' ? 'UP' : 'DOWN'}
-                      </span>
-                    </div>
-                    <p className="text-xs text-slate-400 mt-2 font-mono">IP: {equipo.managementIpAddress} | MAC: {equipo.macAddress || 'N/A'}</p>
-                  </div>
-                ))}
+        {/* DATOS: paneles clave para la toma de decisiones (mantener en UI) */}
+        <div className="mb-6 grid grid-cols-1 md:grid-cols-3 gap-4 items-start">
+          <div className="bg-slate-900/60 border border-slate-800 rounded-2xl p-4 text-sm">
+            <p className="text-xs text-slate-400">Señales: Resumen simple</p>
+            <div className="mt-3 grid grid-cols-2 gap-2">
+              <div className="p-2 bg-slate-950/50 rounded">
+                <p className="text-[10px] text-slate-400">SNR</p>
+                <p className="font-mono text-lg text-emerald-400">{telemetria.snr.toFixed(1)} dB</p>
               </div>
-            </section>
+              <div className="p-2 bg-slate-950/50 rounded">
+                <p className="text-[10px] text-slate-400">Atenuación (estimada)</p>
+                <p className="font-mono text-lg text-yellow-400">{telemetria.atenuacionWifi.toFixed(1)} dBm</p>
+              </div>
+              <div className="p-2 bg-slate-950/50 rounded">
+                <p className="text-[10px] text-slate-400">Impedancia Cable</p>
+                <p className="font-mono text-lg text-cyan-300">{telemetria.impedanciaCobre} Ω</p>
+              </div>
+              <div className="p-2 bg-slate-950/50 rounded">
+                <p className="text-[10px] text-slate-400">Latencia promedio</p>
+                <p className="font-mono text-lg text-yellow-300">{telemetria.latencia} ms</p>
+              </div>
+            </div>
+            <p className="text-xs text-slate-400 mt-3">Consejo: Valores altos de atenuación o SNR bajo degradan video y telemetría.</p>
+          </div>
 
-            <section>
-              <h2 className="text-lg font-bold text-slate-200 mb-4 border-l-4 border-emerald-500 pl-3">Ecosistema domótico y videovigilancia</h2>
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                {datos.dispositivosIoT.map((host, i) => {
-                  const meta = analizarDispositivo(host.hostName || '');
-                  return (
-                    <div key={i} className="bg-slate-900/60 p-4 rounded-2xl border border-slate-800 flex gap-4">
-                      <div className="text-3xl bg-slate-950 w-12 h-12 flex items-center justify-center rounded-xl border border-slate-700">{meta.icono}</div>
-                      <div className="flex-1 min-w-0">
-                        <h3 className="font-bold text-sm truncate">{host.hostName || 'Host'}</h3>
-                        <p className="text-[10px] text-slate-400 mt-1 uppercase tracking-wider">{meta.tipo} • {meta.red}</p>
-                        <div className="flex justify-between items-end mt-2 text-xs font-mono">
-                          <span className="text-slate-500">{host.hostIp}</span>
-                          <span className={`${meta.color} font-bold`}>{meta.estado}</span>
+          <div className="bg-slate-900/60 border border-slate-800 rounded-2xl p-4 text-sm md:col-span-2">
+            <div className="flex items-center justify-between mb-2">
+              <p className="text-xs text-slate-400">Topología física (visión y señales)</p>
+              <div className="text-xs text-slate-400">{loadingAction ? 'Actualizando...' : topology ? `${(topology.nodes&&topology.nodes.length)||'Datos'} nodos` : 'Sin datos'}</div>
+            </div>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+              <div className="text-sm text-slate-300">
+                <p className="text-xs text-slate-400">Qué significa (usuario):</p>
+                <p className="mt-2">Cada enlace muestra cómo viajan las señales eléctricas o inalámbricas entre equipos. Una línea débil sugiere alta atenuación o interferencia.</p>
+                <p className="mt-2 text-xs text-slate-400">Recomendación rápida:</p>
+                <ul className="list-disc list-inside text-xs text-slate-300">
+                  <li>Si SNR &lt; 20 dB, mover AP o reducir interferencias.</li>
+                  <li>Si atenuación &lt; -70 dBm, mejorar cobertura o usar cableado.</li>
+                  <li>Para cámaras: priorizar tráfico (QoS) si latencia &gt; 50 ms.</li>
+                </ul>
+              </div>
+              <div className="text-sm">
+                <p className="text-xs text-slate-400">Estado por dispositivo (señales)</p>
+                <div className="mt-2 space-y-2 max-h-40 overflow-auto">
+                  {datos.dispositivosIoT.slice(0,8).map((h,i) => (
+                    <div key={i} className="bg-slate-950/50 p-2 rounded border border-slate-800">
+                      <div className="flex justify-between items-center">
+                        <div>
+                          <div className="text-sm font-bold">{h.hostName || h.hostIp}</div>
+                          <div className="text-[11px] text-slate-400">{h.hostIp}</div>
+                        </div>
+                        <div className="text-right text-[11px]">
+                          <div>SNR: <span className="font-mono">{telemetria.snr.toFixed(1)} dB</span></div>
+                          <div>RSSI: <span className="font-mono">{telemetria.atenuacionWifi.toFixed(1)} dBm</span></div>
                         </div>
                       </div>
-                    </div>
-                  );
-                })}
-              </div>
-            </section>
-
-            <section className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-              <div className="bg-slate-950/60 border border-slate-800 rounded-2xl p-6">
-                <h2 className="text-lg font-bold text-cyan-400 mb-4">7.5 Diseño técnico</h2>
-                <div className="space-y-3 text-sm text-slate-300">
-                  <p><span className="text-white font-semibold">Direcciones IP:</span> esquema 192.168.25.0/24 con reservas para infraestructura y hosts críticos.</p>
-                  <p><span className="text-white font-semibold">VLANs:</span> separación lógica entre administración, IoT, seguridad e invitados.</p>
-                  <p><span className="text-white font-semibold">Seguridad:</span> WPA2/WPA3 en Wi-Fi, VPN IPSec para acceso remoto y filtrado por rol.</p>
-                  <p><span className="text-white font-semibold">Redundancia:</span> gateway principal con salida secundaria de respaldo y monitoreo continuo.</p>
-                  <p><span className="text-white font-semibold">QoS:</span> prioridad a video vigilancia y telemetría frente al tráfico de invitados.</p>
-                </div>
-                <div className="mt-5 space-y-3">
-                  {vlanPlan.map(item => (
-                    <div key={item.vlan} className="bg-slate-900/70 border border-slate-800 rounded-xl p-3 text-sm">
-                      <div className="flex items-center justify-between gap-3">
-                        <span className="font-bold text-white">VLAN {item.vlan} - {item.nombre}</span>
-                        <span className="text-xs text-slate-400">Segmentación</span>
-                      </div>
-                      <p className="text-slate-400 mt-1">{item.uso}</p>
+                      <div className="text-xs text-slate-400 mt-1">Consejo: {telemetria.snr < 22 ? 'Mover dispositivo/AP' : 'Señal aceptable'}</div>
                     </div>
                   ))}
                 </div>
               </div>
+            </div>
+          </div>
+        </div>
 
-              <div className="bg-slate-950/60 border border-slate-800 rounded-2xl p-6">
-                <h2 className="text-lg font-bold text-emerald-400 mb-4">7.3 Infraestructura tecnológica</h2>
-                <div className="space-y-4 text-sm text-slate-300">
-                  <p>Home Gateway, router, switch administrable, access point, cámara IP, sensores, actuadores, servidor local y UPS.</p>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    {ipPlan.map(item => (
-                      <div key={item.dispositivo} className="bg-slate-900/70 rounded-xl border border-slate-800 p-3">
-                        <p className="font-semibold text-white">{item.dispositivo}</p>
-                        <p className="font-mono text-slate-400 text-xs mt-1">{item.ip}</p>
-                        <p className="text-xs text-slate-500 mt-1">{item.rol}</p>
-                      </div>
-                    ))}
-                  </div>
+        {/* DATOS: consumo eléctrico — información operativa para decisiones */}
+        <section className="mb-8">
+          <div className="bg-slate-900/60 border border-slate-800 rounded-2xl p-6">
+            <h2 className="text-lg font-bold text-amber-300 mb-3">Consumo eléctrico y recomendaciones (fácil)</h2>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <div className="p-3 bg-slate-950/50 rounded">
+                <p className="text-xs text-slate-400">Consumo instantáneo</p>
+                <p className="text-2xl font-mono text-white mt-1">{consumo.totalW} W</p>
+                <p className="text-xs text-slate-400 mt-1">Voltaje: {consumo.voltage} V • Batería respaldo: {Math.round(consumo.batteryPercent)} %</p>
+              </div>
+
+              <div className="p-3 bg-slate-950/50 rounded md:col-span-2">
+                <p className="text-xs text-slate-400">Desglose por equipo</p>
+                <div className="mt-2 space-y-2 max-h-40 overflow-auto">
+                  {consumo.items.map((it, idx) => (
+                    <div key={idx} className="flex justify-between items-center bg-slate-900/40 p-2 rounded">
+                      <div className="text-sm">{it.name}</div>
+                      <div className="font-mono text-sm text-slate-200">{it.powerW} W</div>
+                    </div>
+                  ))}
                 </div>
               </div>
-            </section>
+            </div>
+
+            <div className="mt-4 grid grid-cols-1 md:grid-cols-3 gap-3">
+              <div className="p-3 bg-slate-950/50 rounded">
+                <p className="text-xs text-slate-400">Costo estimado (mensual)</p>
+                <p className="text-sm text-slate-200 mt-1">Asumiendo {consumo.estimateBsPerKwh} Bs/kWh</p>
+                <p className="font-mono text-lg text-white mt-1">Bs {( (consumo.totalW/1000) * 24 * 30 * consumo.estimateBsPerKwh ).toFixed(2)}</p>
+              </div>
+
+              <div className="p-3 bg-slate-950/50 rounded md:col-span-2">
+                <p className="text-xs text-slate-400">Qué puede hacer (sugerencias simples)</p>
+                <ul className="list-inside list-disc text-sm text-slate-300 mt-2">
+                  <li>Apague cámaras o equipos cuando no sean necesarios en la noche.</li>
+                  <li>Use cable en cámaras críticas para ahorrar energía de retransmisión inalámbrica y mejorar la señal.</li>
+                  <li>Si la batería baja, prepare respaldo o reduzca la carga crítica (servidor y cámaras).</li>
+                  <li>Revise que el router y el servidor estén en buen flujo de ventilación; el calor aumenta consumo.</li>
+                </ul>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {pestanaActiva === 'arquitectura' && (
+          <div className="space-y-4">
+            <div className="bg-slate-900/60 border border-slate-800 rounded-2xl p-5">
+              <h2 className="text-lg font-bold text-white mb-2">Resumen ejecutivo</h2>
+              <p className="text-sm text-slate-300">Red doméstica segmentada: administración, IoT y seguridad. Mantener prioridad para cámaras y telemetría.</p>
+              <div className="mt-3 text-sm text-slate-400">Acciones recomendadas: <span className="font-semibold">Priorizar QoS para cámaras; verificar SNR &lt; 20 dB; revisar atenuación &lt; -70 dBm.</span></div>
+            </div>
+
+            <div className="bg-slate-900/60 border border-slate-800 rounded-2xl p-4">
+              <h3 className="text-sm font-bold text-slate-200 mb-2">Dispositivos detectados (rápido)</h3>
+              <div className="space-y-2 max-h-64 overflow-auto">
+                {datos.dispositivosIoT.map((d, i) => (
+                  <div key={i} className="flex justify-between items-center bg-slate-950/50 p-2 rounded">
+                    <div className="text-sm font-medium">{d.hostName || d.hostIp}</div>
+                    <div className="text-xs text-slate-400">{d.hostIp}</div>
+                  </div>
+                ))}
+              </div>
+            </div>
           </div>
         )}
 
+        {/* PDF: apartados teóricos sobre medios y simulación (incluir en PDF)
+          DATOS: el bloque de 'Análisis de flujo' dentro de esta pestaña debe permanecer en la UI para pruebas y decisiones */}
         {pestanaActiva === 'transmision' && (
           <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
             <div className="bg-slate-900/60 border border-slate-800 rounded-2xl p-6">
-              <h3 className="text-lg font-bold text-blue-400 mb-4">7.4 Medios de comunicación y transmisión</h3>
-              <ul className="space-y-4 text-sm text-slate-300">
-                <li className="bg-slate-950/80 p-3 rounded-xl border border-slate-800">
-                  <span className="font-bold text-white block mb-1">Medio Guiado (UTP Cat6)</span>
-                  Conecta el router, switch y gateway. Soporta Full-Duplex y reduce diafonía. Impedancia nominal: 100Ω.
-                </li>
-                <li className="bg-slate-950/80 p-3 rounded-xl border border-slate-800">
-                  <span className="font-bold text-white block mb-1">Medio No Guiado (RF - Wi-Fi/Zigbee)</span>
-                  Wi-Fi para cámaras y acceso remoto. Zigbee para iluminación y Bluetooth para sensores de corto alcance.
-                </li>
-                <li className="bg-slate-950/80 p-3 rounded-xl border border-slate-800">
-                  <span className="font-bold text-white block mb-1">Cobertura y propagación</span>
-                  Se prioriza cobertura interior estable, menor interferencia y mejor penetración para la capa IoT.
-                </li>
-              </ul>
+              <h3 className="text-lg font-bold text-blue-400 mb-2">Medios y señal (resumen)</h3>
+              <p className="text-sm text-slate-300">Cable para backbone; Wi‑Fi para acceso; Zigbee/BLE para sensores. Vigilar SNR y atenuación.</p>
+              <div className="mt-3 text-sm text-slate-400">Acción: usar cable en cámaras críticas y priorizar tráfico.</div>
             </div>
 
             <div className="bg-slate-900/60 border border-slate-800 rounded-2xl p-6">
-              <h3 className="text-lg font-bold text-indigo-400 mb-4">7.6 Simulación y software utilizado</h3>
-              <div className="space-y-4">
+              <h3 className="text-lg font-bold text-indigo-400 mb-2">Simulación (valores clave)</h3>
+              <div className="space-y-3">
                 <div className="flex justify-between items-center bg-slate-950/80 p-3 rounded-xl border border-slate-800">
                   <div>
-                    <p className="text-xs text-slate-400">Impedancia del Cableado (Z0)</p>
+                    <p className="text-xs text-slate-400">Impedancia cable</p>
                     <p className="text-2xl font-mono text-white mt-1">{telemetria.impedanciaCobre} Ω</p>
                   </div>
                   <div className="text-right">
-                    <span className="text-[10px] bg-green-500/20 text-green-400 px-2 py-1 rounded">Línea Acoplada</span>
-                  </div>
-                </div>
-                <div className="flex justify-between items-center bg-slate-950/80 p-3 rounded-xl border border-slate-800">
-                  <div>
-                    <p className="text-xs text-slate-400">Atenuación Espacio Libre (FSPL)</p>
+                    <p className="text-xs text-slate-400">Atenuación</p>
                     <p className="text-2xl font-mono text-white mt-1">{telemetria.atenuacionWifi.toFixed(1)} dBm</p>
                   </div>
-                  <div className="text-right">
-                    <span className="text-[10px] bg-yellow-500/20 text-yellow-400 px-2 py-1 rounded">Dentro del Margen</span>
-                  </div>
                 </div>
-                <div className="bg-slate-950/80 p-4 rounded-xl border border-slate-800 text-sm text-slate-300 leading-7">
-                  Cisco Packet Tracer se usa para topología, direccionamiento y verificación de conectividad. Wireshark y el análisis visual de la app permiten interpretar latencia, SNR y estabilidad de la red.
-                </div>
+                <div className="bg-slate-950/80 p-3 rounded-xl border border-slate-800 text-sm text-slate-300 leading-7">Packet Tracer y capturas se usan para validar conectividad y medir latencia.</div>
               </div>
             </div>
 
             <div className="bg-slate-900/60 border border-slate-800 rounded-2xl p-6 xl:col-span-2">
-              <h3 className="text-lg font-bold text-amber-400 mb-4">7.7 Costos aproximados y 7.8 resultados esperados</h3>
+              <h3 className="text-lg font-bold text-amber-400 mb-4">Costos rápidos</h3>
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
                 <div className="space-y-3">
                   {costos.map(item => (
@@ -330,16 +466,94 @@ export default function SmartHomeDashboard() {
                     </div>
                   ))}
                 </div>
-                <div className="space-y-3 text-sm text-slate-300 leading-7">
-                  <p>Se espera una red estable para automatización doméstica, control centralizado, monitoreo en tiempo real y acceso remoto seguro.</p>
-                  <p>La segmentación por VLAN mejora la seguridad y reduce el impacto de fallas o tráfico no deseado.</p>
-                  <p>La priorización de vídeo y telemetría asegura mejor respuesta en cámaras, sensores y actuadores críticos.</p>
+                <div className="space-y-3 text-sm text-slate-300 leading-7">Resumen: inversión moderada; priorizar switch y AP de buena calidad.</div>
+              </div>
+            </div>
+            {/* DATOS: Interfaz interactiva para análisis de flujo (mantener en UI) */}
+            <div className="mt-6 bg-slate-950/60 border border-slate-800 rounded-2xl p-5">
+              <h4 className="text-sm font-bold text-white mb-3">Análisis de flujo — Selecciona origen y destino</h4>
+              <p className="text-xs text-slate-400 mb-3">Toca un dispositivo para marcarlo como origen o destino. Los colores indican selección.</p>
+
+              <div className="grid grid-cols-2 md:grid-cols-4 gap-2 mb-3">
+                {datos.dispositivosIoT.map((d, i) => (
+                  <button key={i} onClick={() => {
+                    // alterna asignación: si no hay origen, poner como origen; si hay origen y no destino, poner como destino; si ya ambos, reemplaza origen
+                    if (!flowSrc) setFlowSrc(d.hostIp);
+                    else if (!flowDst && d.hostIp !== flowSrc) setFlowDst(d.hostIp);
+                    else if (d.hostIp === flowSrc) { setFlowSrc(''); }
+                    else { setFlowSrc(d.hostIp); setFlowDst(''); }
+                  }}
+                    className={`text-left p-3 rounded border ${flowSrc === d.hostIp ? 'border-cyan-500 bg-cyan-900/30' : flowDst === d.hostIp ? 'border-amber-500 bg-amber-900/20' : 'border-slate-800 bg-slate-900/40'}`}>
+                    <div className="font-bold text-sm">{d.hostName || d.hostIp}</div>
+                    <div className="text-[11px] text-slate-400">{d.hostIp}</div>
+                  </button>
+                ))}
+              </div>
+
+              <div className="flex gap-2 items-center mb-3">
+                <div className="text-sm">
+                  <div className="text-xs text-slate-400">Origen</div>
+                  <div className="font-mono">{flowSrc || '—'}</div>
+                </div>
+                <div className="text-sm">
+                  <div className="text-xs text-slate-400">Destino</div>
+                  <div className="font-mono">{flowDst || '—'}</div>
+                </div>
+                <button disabled={!flowSrc || !flowDst} onClick={async () => { const id = await startFlowAnalysis(flowSrc, flowDst); if (id) { setTimeout(()=>pollFlowResult(id), 2000); } }} className="ml-4 text-sm px-3 py-1 bg-cyan-600/80 hover:bg-cyan-500 rounded disabled:opacity-50">Iniciar análisis</button>
+                <button onClick={() => flowId && pollFlowResult(flowId)} className="ml-2 text-sm px-3 py-1 bg-slate-700/60 hover:bg-slate-700 rounded">Actualizar resultado</button>
+                <button onClick={() => { setFlowSrc(''); setFlowDst(''); setFlowId(null); setFlowResult(null); }} className="ml-2 text-sm px-3 py-1 bg-red-700/60 hover:bg-red-600 rounded">Limpiar</button>
+              </div>
+
+              <div className="text-sm text-slate-300">
+                <div className="text-xs text-slate-400 mb-2">ID del análisis: <span className="font-mono">{flowId || '—'}</span></div>
+                <div className="bg-slate-900/50 p-3 rounded max-h-56 overflow-auto">
+                  {flowResult ? (
+                    (() => {
+                      const r = flowResult.response || flowResult;
+                      const req = r.request || r.response?.request || r;
+                      const nodes = r.networkElementsInfo || [];
+                      const created = req && req.createTime ? new Date(Number(req.createTime)).toLocaleString('es-BO', { timeZone: 'America/La_Paz' }) : (r.lastUpdate || r.response?.lastUpdate) || '—';
+                      const status = req && req.status ? req.status : (r.request && r.request.status) || '—';
+
+                      const interpretarTipo = (el) => {
+                        const t = (el.type||'').toLowerCase();
+                        const phys = el.ingressInterface && el.ingressInterface.physicalInterface && el.ingressInterface.physicalInterface.name;
+                        if (phys === 'UNKNOWN') return 'Señal inalámbrica (radio) — onda RF';
+                        if (t.includes('mcu') || t.includes('sensor') || t.includes('component')) return 'Señal de control/telemetría (digital)';
+                        return 'Señal de datos (paquetes de red)';
+                      };
+
+                      return (
+                        <div>
+                          <div className="text-sm text-slate-200 font-semibold mb-2">Resumen (en palabras simples)</div>
+                          <div className="text-sm mb-2">El análisis muestra una comunicación desde <span className="font-semibold">{req && req.sourceIP}</span> hacia <span className="font-semibold">{req && req.destIP}</span>. Estado: <span className="font-mono">{status}</span>. Última actualización: <span className="font-mono">{created}</span>.</div>
+                          <div className="text-sm text-slate-200 font-semibold mb-2">Nodos por los que pasó la señal</div>
+                          <ul className="list-inside list-disc text-sm text-slate-300 mb-2">
+                            {nodes.map((n, i) => (
+                              <li key={i}><span className="font-semibold">{n.name || n.ip}</span> ({n.ip}) — {interpretarTipo(n)}</li>
+                            ))}
+                          </ul>
+                          <div className="text-sm text-slate-200 font-semibold mb-1">Qué significa esto para usted</div>
+                          <div className="text-sm text-slate-300">Si aparece "Señal inalámbrica", la calidad depende de la ubicación y obstáculos; acérquese al router o reduzca interferencias. Si aparece "Señal de control/telemetría", son mensajes cortos que encienden/apagan o informan estado; debe llegar rápido. Si aparece "Señal de datos", es información más grande (video, archivos) y necesita buen ancho de banda.</div>
+                          <div className="mt-3 text-sm font-semibold">Recomendación</div>
+                          <ul className="list-disc list-inside text-sm text-slate-300">
+                            <li>Si la comunicación falla, verifique que ambos dispositivos estén encendidos y conectados.</li>
+                            <li>Para cámaras: si la latencia es alta, priorice su tráfico (QoS) o use cable si es posible.</li>
+                            <li>Para sensores/actuadores: asegurar señal estable; pequeñas pérdidas pueden causar retrasos en el control.</li>
+                          </ul>
+                        </div>
+                      );
+                    })()
+                  ) : (
+                    <div className="text-xs text-slate-400">Sin resultados. Inicie un análisis para ver un resumen legible.</div>
+                  )}
                 </div>
               </div>
             </div>
           </div>
         )}
 
+        {/* MIX: mostrar métricas en UI; conclusiones y recomendaciones pueden ir al PDF */}
         {pestanaActiva === 'senales' && (
           <div className="space-y-6">
             <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-2">
@@ -380,6 +594,7 @@ export default function SmartHomeDashboard() {
             </div>
 
             <section className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+              {/* PDF: Conclusiones técnicas — incluir bullets en el informe */}
               <div className="bg-slate-900/60 border border-slate-800 rounded-2xl p-6">
                 <h3 className="text-lg font-bold text-emerald-400 mb-4">Conclusiones técnicas</h3>
                 <ul className="space-y-3 text-sm text-slate-300 list-disc list-inside">
@@ -391,6 +606,7 @@ export default function SmartHomeDashboard() {
                 </ul>
               </div>
 
+              {/* PDF: Recomendaciones y bibliografía — mover al informe (resumir para el lector) */}
               <div className="bg-slate-900/60 border border-slate-800 rounded-2xl p-6">
                 <h3 className="text-lg font-bold text-sky-400 mb-4">Recomendaciones y bibliografía</h3>
                 <ul className="space-y-3 text-sm text-slate-300 list-disc list-inside">
