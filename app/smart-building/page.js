@@ -248,10 +248,10 @@ const deviceData = {
 };
 
 const analogSignals = [
-  { id: "analog_cctv_lobby", name: "CCTV Analógico Lobby", type: "analog", protocol: "coaxial", location: "Lobby Piso 1", status: "online", data: { format: "CVBS / PAL", resolution: "720x576", channel: "CH1", signal_db: 65, noise_db: 42 } },
+  { id: "analog_cctv_lobby", name: "CCTV Analógico Lobby", type: "analog", protocol: "coaxial", location: "Lobby Planta Baja", status: "online", data: { format: "CVBS / PAL", resolution: "720x576", channel: "CH1", signal_db: 65, noise_db: 42 } },
   { id: "analog_intercom", name: "Interfono Analógico", type: "analog", protocol: "2-hilos", location: "Lobby + Deptos", status: "online", data: { voltage_v: 12, current_ma: 45, audio_quality: "Buena", crosstalk_db: -55 } },
-  { id: "analog_temp_sensor", name: "Sensor Temp Analógico (HVAC)", type: "analog", protocol: "4-20mA", location: "Cuarto Técnico P1", status: "online", data: { signal_ma: 15.2, range: "4-20mA → 0-50°C", temp_c: 22.0, accuracy: "±0.5°C" } },
-  { id: "analog_pressure", name: "Sensor Presión Agua", type: "analog", protocol: "0-10V", location: "Cuarto Técnico P1", status: "online", data: { signal_v: 4.8, range: "0-10V → 0-10 bar", pressure_bar: 4.8, accuracy: "±1%" } },
+  { id: "analog_temp_sensor", name: "Sensor Temp Analógico (HVAC)", type: "analog", protocol: "4-20mA", location: "Cuarto Técnico (Planta Baja)", status: "online", data: { signal_ma: 15.2, range: "4-20mA → 0-50°C", temp_c: 22.0, accuracy: "±0.5°C" } },
+  { id: "analog_pressure", name: "Sensor Presión Agua", type: "analog", protocol: "0-10V", location: "Cuarto Técnico (Planta Baja)", status: "online", data: { signal_v: 4.8, range: "0-10V → 0-10 bar", pressure_bar: 4.8, accuracy: "±1%" } },
   { id: "analog_door_bell", name: "Timbre Portero", type: "analog", protocol: "12V AC", location: "Lobby", status: "online", data: { voltage_v: 12, freq_hz: 50, current_a: 0.5 } }
 ];
 
@@ -876,10 +876,10 @@ export default function SmartBuildingMonitor() {
       logicTitle = "Analizador Lógico Ethernet"; logicBadge = bw >= 1000 ? "PAM-5" : "MLT-3 / NRZ"; logicDesc = "Trama digital " + (bw >= 1000 ? "1000BASE-T con codificación PAM-5 (5 niveles de tensión)." : bw >= 100 ? "100BASE-TX con codificación MLT-3." : "10BASE-T con codificación Manchester.") + " " + dev.name + " — " + bw + " Mbps FD."; logicWave = genEthernetLogic(dev); logicColor = col;
     } else if (isWireless) {
       const rssi = dev?.data?.rssi || -60;
-      const noiseDesc = rssi >= -55 ? "Excelente SNR." : rssi >= -65 ? "Buena SNR." : rssi >= -75 ? "SNR marginal." : "Mala SNR — posible interferencia.";
+      const noiseDesc = rssi >= -55 ? "Excelente relación señal/ruido." : rssi >= -65 ? "Buena relación señal/ruido." : rssi >= -75 ? "Relación señal/ruido marginal." : "Mala relación señal/ruido — posible interferencia.";
       const freqBadge = proto === "zigbee" ? "2.4 GHz ISM CH " + (dev?.data?.channel || "15") : (dev?.data?.channel ? "CH " + dev.data.channel : "2.4 / 5 GHz");
       rfTitle = "Osciloscopio RF"; rfBadge = freqBadge; rfDesc = "Portadora " + (proto === "zigbee" ? "Zigbee O-QPSK + DSSS" : "Wi-Fi OFDM") + " de " + dev.name + ". RSSI: " + rssi + " dBm. " + noiseDesc; rfWave = genWifiCarrier(dev); rfColor = col;
-      logicTitle = "Analizador Lógico Digital"; logicBadge = proto === "zigbee" ? "802.15.4" : "802.11"; logicDesc = "Trama digital " + (proto === "zigbee" ? "802.15.4 (SHR+PHR+PSDU) de " + dev.name + ". Mesh networking." : "802.11 (PLCP+PPDU) de " + dev.name + ". CSMA/CA con ACK.") + " Ancho de banda: " + (dev?.data?.bandwidth_mbps || "N/A") + " Mbps."; logicWave = genDigitalPulses(dev); logicColor = col;
+      logicTitle = "Analizador Lógico Digital"; logicBadge = proto === "zigbee" ? "802.15.4" : "802.11"; logicDesc = "Trama digital " + (proto === "zigbee" ? "802.15.4 (SHR+PHR+PSDU) de " + dev.name + ". Red mesh." : "802.11 (PLCP+PPDU) de " + dev.name + ". CSMA/CA con ACK.") + " Ancho de banda: " + (dev?.data?.bandwidth_mbps || "N/A") + " Mbps."; logicWave = genDigitalPulses(dev); logicColor = col;
     } else {
       rfTitle = "Osciloscopio Señal"; rfBadge = "Digital"; rfDesc = "Señal de " + dev.name + " (" + proto + ")"; rfWave = genWifiCarrier(dev); rfColor = col;
       logicTitle = "Analizador Lógico"; logicBadge = "Digital"; logicDesc = "Trama digital de " + dev.name; logicWave = genDigitalPulses(dev); logicColor = "#3b82f6";
@@ -926,7 +926,7 @@ export default function SmartBuildingMonitor() {
       <div className="flex items-center justify-between mb-8">
         <div>
           <h1 className="text-2xl font-bold text-white">Dashboard General</h1>
-          <p className="text-slate-400 text-sm mt-1">Edificio Residencial Inteligente — 7 Pisos, La Paz, Bolivia</p>
+          <p className="text-slate-400 text-sm mt-1">Edificio Residencial Inteligente — 6 Pisos, Cochabamba, Bolivia</p>
         </div>
         <div className="flex items-center gap-3">
           <span className="flex items-center gap-2 text-sm text-emerald-400 bg-emerald-500/10 px-3 py-1.5 rounded-lg border border-emerald-500/20">
@@ -938,7 +938,7 @@ export default function SmartBuildingMonitor() {
         <div className="bg-[#0f172a]/85 backdrop-blur border border-slate-700/50 rounded-2xl p-5" style={{ boxShadow: "0 0 20px rgba(16,185,129,0.15)" }}>
           <div className="flex items-center justify-between mb-3"><span className="text-xs font-semibold text-slate-400 uppercase tracking-wider">Dispositivos</span><Plug className="w-6 h-6 text-slate-400" /></div>
           <div className="text-3xl font-bold text-white">56</div>
-          <div className="text-sm text-emerald-400 mt-1">51 online · 3 warning · 1 critical · 5 analógicos</div>
+          <div className="text-sm text-emerald-400 mt-1">51 en línea · 3 advertencia · 1 crítico · 5 analógicos</div>
         </div>
         <div className="bg-[#0f172a]/85 backdrop-blur border border-slate-700/50 rounded-2xl p-5" style={{ boxShadow: "0 0 20px rgba(245,158,11,0.15)" }}>
           <div className="flex items-center justify-between mb-3"><span className="text-xs font-semibold text-slate-400 uppercase tracking-wider">Consumo Total</span><Zap className="w-6 h-6 text-amber-400" /></div>
@@ -1154,7 +1154,7 @@ export default function SmartBuildingMonitor() {
       allDevs.sort((a, b) => b.power_w - a.power_w);
       return (
         <div className="bg-[#0f172a]/85 backdrop-blur border border-slate-700/50 rounded-2xl p-6">
-            <h3 className="font-semibold text-white mb-4 inline-flex items-center gap-2"><Plug className="w-5 h-5" /> Top Consumidores de Energía (por dispositivo)</h3>
+            <h3 className="font-semibold text-white mb-4 inline-flex items-center gap-2"><Plug className="w-5 h-5" /> Principales Consumidores de Energía (por dispositivo)</h3>
           <div className="space-y-3">
             {allDevs.map((d, i) => {
               const kwhDay = (d.power_w * 24 / 1000).toFixed(2);
@@ -1361,7 +1361,7 @@ export default function SmartBuildingMonitor() {
               <div className="flex justify-between"><span className="text-slate-400">RSSI Promedio</span><span className="text-emerald-400 font-mono">-58 dBm</span></div>
               <div className="flex justify-between"><span className="text-slate-400">RSSI Mínimo</span><span className="text-amber-400 font-mono">-72 dBm (501)</span></div>
               <div className="flex justify-between"><span className="text-slate-400">Canales usados</span><span className="text-white font-mono">1, 6, 11</span></div>
-              <div className="flex justify-between"><span className="text-slate-400">Ruido</span><span className="text-white font-mono">-87 dBm avg</span></div>
+              <div className="flex justify-between"><span className="text-slate-400">Ruido</span><span className="text-white font-mono">-87 dBm prom</span></div>
               <div className="flex justify-between"><span className="text-slate-400">Tipo señal</span><span className={"px-2 py-0.5 rounded text-xs " + signalBadgeCls("ethernet")}>DIGITAL</span></div>
             </div>
           </div>
@@ -1404,7 +1404,7 @@ export default function SmartBuildingMonitor() {
             <div className="flex items-center justify-between mb-3"><span className="text-xs font-semibold text-rose-400 uppercase tracking-wider inline-flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-full inline-block bg-rose-500" /> MQTT / Digital</span><Monitor className="w-6 h-6 text-rose-400" /></div>
             <div className="space-y-2 text-sm">
               <div className="flex justify-between"><span className="text-slate-400">Broker</span><span className="text-white font-mono">Mosquitto</span></div>
-              <div className="flex justify-between"><span className="text-slate-400">QoS</span><span className="text-white font-mono">1 (At least once)</span></div>
+              <div className="flex justify-between"><span className="text-slate-400">QoS</span><span className="text-white font-mono">1 (Al menos una vez)</span></div>
               <div className="flex justify-between"><span className="text-slate-400">Tópicos</span><span className="text-white font-mono">156 activos</span></div>
               <div className="flex justify-between"><span className="text-slate-400">Mensajes/min</span><span className="text-white font-mono">~380</span></div>
               <div className="flex justify-between"><span className="text-slate-400">Formato</span><span className="text-white font-mono">JSON</span></div>
@@ -1412,7 +1412,7 @@ export default function SmartBuildingMonitor() {
             </div>
           </div>
           <div className="bg-[#0f172a]/85 backdrop-blur border border-slate-700/50 rounded-2xl p-5">
-            <div className="flex items-center justify-between mb-3"><span className="text-xs font-semibold text-slate-400 uppercase tracking-wider inline-flex items-center gap-1.5"><Radio className="w-4 h-4" /> Señales Analógicas (Legacy)</span><Radio className="w-6 h-6 text-slate-400" /></div>
+            <div className="flex items-center justify-between mb-3"><span className="text-xs font-semibold text-slate-400 uppercase tracking-wider inline-flex items-center gap-1.5"><Radio className="w-4 h-4" /> Señales Analógicas</span><Radio className="w-6 h-6 text-slate-400" /></div>
             <div className="space-y-2 text-sm">
               {analogSignals.map(s => (
                 <div key={s.id}>
@@ -1593,7 +1593,7 @@ export default function SmartBuildingMonitor() {
             </div>
           </div>
           <div className="bg-[#0f172a]/85 backdrop-blur border border-slate-700/50 rounded-2xl p-6">
-            <h4 className="font-semibold text-white mb-4 inline-flex items-center gap-2"><Package className="w-4 h-4" /> Payload JSON</h4>
+            <h4 className="font-semibold text-white mb-4 inline-flex items-center gap-2"><Package className="w-4 h-4" /> Contenido JSON</h4>
             <pre className="bg-slate-950 rounded-xl p-4 text-xs text-emerald-400 overflow-x-auto font-mono leading-relaxed border border-slate-800">{JSON.stringify(ex.payload, null, 2)}</pre>
           </div>
         </div>
@@ -1679,7 +1679,7 @@ export default function SmartBuildingMonitor() {
                 { num: "2", title: "Simetría para IoT", desc: "Las cámaras IP suben video a la nube. Se necesita subida alta (1 Gbps simétrico). Un plan residencial asimétrico no sirve." },
                   { num: "3", title: "Costo menor por unidad", desc: "1 plan empresarial a 2415 BOB vs. 7 planes residenciales a ~552 BOB c/u = 3864 BOB. Además: 1 IP fija, 1 contrato, 1 factura." },
                 { num: "4", title: "QoS y gestión centralizada", desc: "El administrador puede priorizar tráfico de cámaras y sensores sobre streaming de residentes. VLANs por departamento." },
-                { num: "5", title: "SLA empresarial", desc: "99.9% uptime garantizado. Soporte prioritario. Respaldo de fibra disponible en Bolivia con ENTEL/COTAS." }
+                { num: "5", title: "SLA empresarial", desc: "99.9% disponibilidad garantizada. Soporte prioritario. Respaldo de fibra disponible en Bolivia con ENTEL/COTAS." }
               ].map((item, i) => (
                 <div key={i} className="flex items-start gap-3 p-3 rounded-lg bg-emerald-500/5 border border-emerald-500/10">
                   <span className="text-emerald-400 font-bold">{item.num}</span>
@@ -1727,7 +1727,7 @@ export default function SmartBuildingMonitor() {
               <div className="text-sm text-slate-400">{a.desc}</div>
               <div className="text-xs text-slate-500 mt-2">{a.time} · {a.apt}</div>
             </div>
-            {!a.acked && <button onClick={() => ackAlert(a.id)} className="bg-slate-800 hover:bg-slate-700 text-slate-300 px-3 py-1.5 rounded-lg text-xs border border-slate-700 transition-all">Ack</button>}
+            {!a.acked && <button onClick={() => ackAlert(a.id)} className="bg-slate-800 hover:bg-slate-700 text-slate-300 px-3 py-1.5 rounded-lg text-xs border border-slate-700 transition-all">Ok</button>}
             {a.acked && <span className="inline-flex items-center gap-1 text-xs text-emerald-500 font-bold px-4"><Check className="w-3 h-3" /> Resuelto</span>}
           </div>
         ))}
