@@ -122,7 +122,7 @@ const deviceData = {
     { id: "router_main", name: "Router Principal", type: "network", protocol: "fiber", signal_type: "digital", status: "online", power_w: 25, data: { wan_mbps: 1000, lan_mbps: 10000, uptime: "120d 4h" } },
     { id: "firewall", name: "Firewall", type: "network", protocol: "ethernet", signal_type: "digital", status: "online", power_w: 35, data: { rules: 142, blocked: 23, throughput_mbps: 850 } },
     { id: "core_switch", name: "Core Switch", type: "network", protocol: "fiber", signal_type: "digital", status: "online", power_w: 65, data: { ports: 48, active: 12, bandwidth_mbps: 10000, temp_c: 42 } },
-    { id: "server_monitor", name: "Servidor Monitoreo", type: "network", protocol: "ethernet", signal_type: "digital", status: "online", power_w: 180, data: { cpu: 34, ram_gb: "12/32", disk_pct: 45, uptime: "45d 12h" } },
+    { id: "server_monitor", name: "Servidor Monitoreo", type: "network", protocol: "ethernet", signal_type: "digital", status: "online", power_w: 8, data: { cpu: 34, ram_gb: "3.2/8", disk_pct: 45, uptime: "45d 12h" } },
     { id: "power_lobby", name: "Medidor General", type: "energy", protocol: "mqtt", signal_type: "digital", status: "online", power_w: 5, data: { voltage: 220, amps: 18.4, watts: 4200, kwh_today: 98 } },
     { id: "ble_beacon_lobby", name: "Beacon BLE Presencia", type: "environment", protocol: "ble", signal_type: "digital", status: "online", power_w: 0.1, data: { rssi: -68, interval_ms: 100, uuid: "prox-lobby-01" } }
   ]
