@@ -207,16 +207,11 @@ export default function SmartBuildingMonitor() {
           </span>
         </div>
       </div>
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5 mb-8">
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-5 mb-8">
         <div className="bg-[#0f172a]/85 backdrop-blur border border-slate-700/50 rounded-2xl p-5" style={{ boxShadow: "0 0 20px rgba(16,185,129,0.15)" }}>
           <div className="flex items-center justify-between mb-3"><span className="text-xs font-semibold text-slate-400 uppercase tracking-wider">Dispositivos</span><Plug className="w-6 h-6 text-slate-400" /></div>
           <div className="text-3xl font-bold text-white">56</div>
           <div className="text-sm text-emerald-400 mt-1">51 en línea · 3 advertencia · 1 crítico · 5 analógicos</div>
-        </div>
-        <div className="bg-[#0f172a]/85 backdrop-blur border border-slate-700/50 rounded-2xl p-5" style={{ boxShadow: "0 0 20px rgba(245,158,11,0.15)" }}>
-          <div className="flex items-center justify-between mb-3"><span className="text-xs font-semibold text-slate-400 uppercase tracking-wider">Consumo Total</span><Zap className="w-6 h-6 text-amber-400" /></div>
-          <div className="text-3xl font-bold text-white">8.4 kW</div>
-          <div className="text-sm text-amber-400 mt-1">202 kWh hoy · +18% vs ayer</div>
         </div>
         <div className="bg-[#0f172a]/85 backdrop-blur border border-slate-700/50 rounded-2xl p-5" style={{ boxShadow: "0 0 20px rgba(14,165,233,0.15)" }}>
           <div className="flex items-center justify-between mb-3"><span className="text-xs font-semibold text-slate-400 uppercase tracking-wider">Ancho de Banda</span><Wifi className="w-6 h-6 text-sky-400" /></div>
@@ -248,7 +243,7 @@ export default function SmartBuildingMonitor() {
                       <span className="font-bold text-white">{a.name}</span>
                       <span className={"text-xs px-2 py-0.5 rounded-full " + statusBg(st) + " " + statusColor(st)}>{statusText(st)}</span>
                     </div>
-                    <div className="text-xs text-slate-400 mt-1">{a.devices} dispositivos · {a.power_kw} kW · {costBob(a.kwh_today)} BOB/hoy · {a.rssi ? a.rssi + ' dBm' : 'Backbone'}</div>
+                    <div className="text-xs text-slate-400 mt-1">{a.devices} dispositivos conectados · {a.rssi ? `Señal principal: ${a.rssi} dBm` : 'Enlace Backbone'}</div>
                   </div>
                   <div className="text-right"><div className="text-lg font-bold text-white">P{a.floor}</div><div className="text-xs text-slate-500">{a.temp}°C</div></div>
                 </div>
@@ -836,9 +831,6 @@ export default function SmartBuildingMonitor() {
           <NavItem icon={Antenna} label="Señales" onClick={() => navigateTo("signals")} isActive={currentView === "signals"} />
           <NavItem icon={Shuffle} label="Flujo de Señal" onClick={() => navigateTo("flow")} isActive={currentView === "flow"} />
           <NavItem icon={Cpu} label="Simulación" onClick={() => navigateTo("simulation")} isActive={currentView === "simulation"} />
-          <NavItem icon={Building} label="Edificio" onClick={() => navigateTo("building")} isActive={currentView === "building" || currentView === "apartment"} />
-          <NavItem icon={Wifi} label="Ancho de Banda" onClick={() => navigateTo("bandwidth")} isActive={currentView === "bandwidth"} />
-          <NavItem icon={Bell} label="Alertas técnicas" onClick={() => navigateTo("alerts")} isActive={currentView === "alerts"} badge={activeAlertsCount} />
         </nav>
         <div className="p-4 border-t border-slate-800 text-xs text-slate-600 text-center">Proyecto ASyS · UPDS<br />{buildingData.location}</div>
       </aside>
@@ -905,7 +897,7 @@ export default function SmartBuildingMonitor() {
 
         {currentView === "network" && <NetworkView />}
         {currentView === "simulation" && <SimulationView />}
-        {currentView === "flow" && <SignalFlowView key={`flow-${currentView}-${faseOnda}`} faseOnda={faseOnda} />}
+        {currentView === "flow" && <SignalFlowView faseOnda={faseOnda} />}
         {currentView === "alerts" && renderAlerts()}
       </main>
     </div>
