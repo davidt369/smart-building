@@ -157,7 +157,9 @@ function findDeviceById(id) {
 }
 
 export default function SmartBuildingMonitor() {
-  const [currentView, setCurrentView] = useState("dashboard");
+  const searchParams = useSearchParams();
+  const initialView = searchParams.get("view") || "dashboard";
+  const [currentView, setCurrentView] = useState(initialView);
   const [selectedApt, setSelectedApt] = useState(null);
   const [alerts, setAlerts] = useState(initialAlerts.map(a => ({ ...a, acked: false })));
   const [faseOnda, setFaseOnda] = useState(0);

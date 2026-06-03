@@ -21,119 +21,112 @@ export function NetworkView() {
           <Router className="w-5 h-5 text-sky-400" /> Arquitectura de Topología y Flujo de Datos
         </h3>
         
-        {/* Visual Topology Diagram */}
-        <div className="flex flex-col lg:flex-row gap-4 items-stretch justify-between bg-slate-900/50 p-6 rounded-xl border border-slate-800/80 relative">
+        {/* Visual Topology Diagram: Network & Systems */}
+        <div className="flex flex-col lg:flex-row gap-2 items-stretch justify-between bg-slate-900/50 p-4 rounded-xl border border-slate-800/80 relative overflow-x-auto">
           
-          {/* Edge Devices */}
-          <div className="flex flex-col gap-3 w-full lg:w-1/5 z-10">
-            <div className="text-center mb-2">
-              <span className="bg-slate-800 text-slate-300 text-[10px] uppercase font-bold px-3 py-1 rounded-full border border-slate-700">1. Capa de Borde (Edge)</span>
+          {/* 1. Borde / IoT */}
+          <div className="flex flex-col gap-3 min-w-[160px] z-10">
+            <div className="text-center mb-1">
+              <span className="bg-slate-800 text-slate-300 text-[9px] uppercase font-bold px-2 py-1 rounded-full border border-slate-700">1. Dispositivos IoT</span>
             </div>
-            <div className="bg-slate-800/80 p-3 rounded-lg border border-slate-700 flex items-center gap-3 hover:bg-slate-700 transition-colors">
-              <Camera className="w-5 h-5 text-rose-400" />
+            <div className="bg-slate-800/80 p-2.5 rounded-lg border border-slate-700 flex items-center gap-2">
+              <Cpu className="w-4 h-4 text-amber-400 shrink-0" />
               <div>
-                <div className="text-xs font-bold text-white">Cámaras IP</div>
-                <div className="text-[10px] text-slate-400">VLAN 30 (CCTV)</div>
+                <div className="text-[11px] font-bold text-white leading-tight">Sensores 4-20mA</div>
+                <div className="text-[9px] text-slate-400">Presión/Temp</div>
               </div>
             </div>
-            <div className="bg-slate-800/80 p-3 rounded-lg border border-slate-700 flex items-center gap-3 hover:bg-slate-700 transition-colors">
-              <Cpu className="w-5 h-5 text-amber-400" />
+            <div className="bg-slate-800/80 p-2.5 rounded-lg border border-slate-700 flex items-center gap-2">
+              <Radio className="w-4 h-4 text-violet-400 shrink-0" />
               <div>
-                <div className="text-xs font-bold text-white">Sensores IoT</div>
-                <div className="text-[10px] text-slate-400">Zigbee / MQTT (VLAN 20)</div>
+                <div className="text-[11px] font-bold text-white leading-tight">Sensores Zigbee</div>
+                <div className="text-[9px] text-slate-400">Humo, Puerta</div>
               </div>
             </div>
-            <div className="bg-slate-800/80 p-3 rounded-lg border border-slate-700 flex items-center gap-3 hover:bg-slate-700 transition-colors">
-              <Wifi className="w-5 h-5 text-emerald-400" />
+            <div className="bg-slate-800/80 p-2.5 rounded-lg border border-slate-700 flex items-center gap-2">
+              <Camera className="w-4 h-4 text-rose-400 shrink-0" />
               <div>
-                <div className="text-xs font-bold text-white">Usuarios Wi-Fi</div>
-                <div className="text-[10px] text-slate-400">VLAN 40 / 50</div>
+                <div className="text-[11px] font-bold text-white leading-tight">Cámaras IP</div>
+                <div className="text-[9px] text-slate-400">RTSP / ONVIF</div>
               </div>
-            </div>
-            
-            <div className="mt-1 bg-slate-950/60 p-2 rounded border border-slate-700/50 text-center">
-              <div className="text-[9px] text-slate-400 font-bold uppercase tracking-wider mb-0.5">Protocolos</div>
-              <div className="text-[10px] text-emerald-300 font-mono">802.11ac / 802.15.4 / MQTT</div>
             </div>
           </div>
 
-          <div className="flex items-center justify-center"><ArrowRight className="w-6 h-6 text-slate-500 hidden lg:block animate-pulse" /><ArrowDown className="w-6 h-6 text-slate-500 lg:hidden animate-pulse" /></div>
+          <div className="flex items-center justify-center"><ArrowRight className="w-4 h-4 text-slate-500 hidden lg:block" /></div>
 
-          {/* Access Layer */}
-          <div className="flex flex-col gap-2 w-full lg:w-1/5 z-10 justify-center">
-            <div className="text-center mb-2">
-              <span className="bg-indigo-900/50 text-indigo-300 text-[10px] uppercase font-bold px-3 py-1 rounded-full border border-indigo-700/50">2. Capa de Acceso</span>
+          {/* 2. Acceso & Gateways */}
+          <div className="flex flex-col gap-3 min-w-[160px] z-10 justify-center">
+            <div className="text-center mb-1">
+              <span className="bg-indigo-900/50 text-indigo-300 text-[9px] uppercase font-bold px-2 py-1 rounded-full border border-indigo-700/50">2. Acceso & Gateways</span>
             </div>
-            <div className="bg-indigo-900/40 p-4 rounded-lg border border-indigo-500/30 text-center relative shadow-[0_0_15px_rgba(99,102,241,0.1)] hover:bg-indigo-800/40 transition-colors">
-              <Radio className="w-6 h-6 text-indigo-400 mx-auto mb-2" />
-              <div className="text-sm font-bold text-white">AP / Gateways</div>
-              <div className="text-[10px] text-indigo-300">Pisos 1-6</div>
+            <div className="bg-indigo-900/40 p-2.5 rounded-lg border border-indigo-500/30 text-center">
+              <Radio className="w-5 h-5 text-indigo-400 mx-auto mb-1" />
+              <div className="text-[11px] font-bold text-white">AP / Switch Piso</div>
+              <div className="text-[9px] text-indigo-300 font-mono">802.11ac / 802.1Q</div>
             </div>
-            <div className="flex justify-center my-1"><ArrowDown className="w-4 h-4 text-slate-500" /></div>
-            <div className="bg-indigo-900/40 p-4 rounded-lg border border-indigo-500/30 text-center shadow-[0_0_15px_rgba(99,102,241,0.1)] hover:bg-indigo-800/40 transition-colors">
-              <Router className="w-6 h-6 text-indigo-400 mx-auto mb-2" />
-              <div className="text-sm font-bold text-white">Switch de Piso</div>
-              <div className="text-[10px] text-indigo-300">Uplink Fibra 10G</div>
-            </div>
-            
-            <div className="mt-1 bg-slate-950/60 p-2 rounded border border-indigo-700/30 text-center">
-              <div className="text-[9px] text-slate-400 font-bold uppercase tracking-wider mb-0.5">Protocolos</div>
-              <div className="text-[10px] text-indigo-300 font-mono">Ethernet / 802.1Q (VLAN)</div>
+            <div className="flex justify-center"><ArrowDown className="w-3 h-3 text-slate-500" /></div>
+            <div className="bg-indigo-900/40 p-2.5 rounded-lg border border-indigo-500/30 text-center">
+              <Cpu className="w-5 h-5 text-indigo-400 mx-auto mb-1" />
+              <div className="text-[11px] font-bold text-white">ESP32 / Zigbee2MQTT</div>
+              <div className="text-[9px] text-indigo-300">Gateways Edge</div>
             </div>
           </div>
 
-          <div className="flex items-center justify-center"><ArrowRight className="w-6 h-6 text-slate-500 hidden lg:block animate-pulse" /><ArrowDown className="w-6 h-6 text-slate-500 lg:hidden animate-pulse" /></div>
+          <div className="flex items-center justify-center"><ArrowRight className="w-4 h-4 text-slate-500 hidden lg:block" /></div>
 
-          {/* Core Layer & Processing */}
-          <div className="flex flex-col gap-4 w-full lg:w-1/5 z-10 justify-center">
-            <div className="text-center mb-2">
-              <span className="bg-sky-900/50 text-sky-300 text-[10px] uppercase font-bold px-3 py-1 rounded-full border border-sky-700/50">3. Capa Core y Local</span>
+          {/* 3. Core Network & Broker */}
+          <div className="flex flex-col gap-3 min-w-[160px] z-10 justify-center">
+            <div className="text-center mb-1">
+              <span className="bg-sky-900/50 text-sky-300 text-[9px] uppercase font-bold px-2 py-1 rounded-full border border-sky-700/50">3. Core & Local Server</span>
             </div>
-            <div className="bg-sky-900/40 p-4 rounded-lg border border-sky-500/30 text-center shadow-[0_0_15px_rgba(14,165,233,0.1)] hover:bg-sky-800/40 transition-colors">
-              <Shield className="w-6 h-6 text-sky-400 mx-auto mb-2" />
-              <div className="text-sm font-bold text-white">Core Switch L3</div>
-              <div className="text-[10px] text-sky-300">+ Firewall Integrado</div>
+            <div className="bg-sky-900/40 p-2.5 rounded-lg border border-sky-500/30 text-center">
+              <Shield className="w-5 h-5 text-sky-400 mx-auto mb-1" />
+              <div className="text-[11px] font-bold text-white">Core Switch + FW</div>
+              <div className="text-[9px] text-sky-300 font-mono">OSPF / VLAN Routing</div>
             </div>
-            <div className="flex items-center gap-2 bg-emerald-900/30 p-3 rounded-lg border border-emerald-500/30 hover:bg-emerald-800/30 transition-colors">
-              <Database className="w-5 h-5 text-emerald-400" />
-              <div className="text-left">
-                <div className="text-xs font-bold text-white">Servidor IoT Local</div>
-                <div className="text-[10px] text-emerald-300">Raspberry Pi 4</div>
-              </div>
-            </div>
-            
-            <div className="mt-1 bg-slate-950/60 p-2 rounded border border-sky-700/30 text-center">
-              <div className="text-[9px] text-slate-400 font-bold uppercase tracking-wider mb-0.5">Protocolos</div>
-              <div className="text-[10px] text-sky-300 font-mono">IPv4 / TCP / UDP / OSPF</div>
+            <div className="flex justify-center"><ArrowDown className="w-3 h-3 text-slate-500" /></div>
+            <div className="bg-emerald-900/30 p-2.5 rounded-lg border border-emerald-500/30 text-center">
+              <Database className="w-5 h-5 text-emerald-400 mx-auto mb-1" />
+              <div className="text-[11px] font-bold text-white">Broker Mosquitto (Pi)</div>
+              <div className="text-[9px] text-emerald-300 font-mono">MQTT (tcp://1883)</div>
             </div>
           </div>
 
-          <div className="flex items-center justify-center"><ArrowRight className="w-6 h-6 text-slate-500 hidden lg:block animate-pulse" /><ArrowDown className="w-6 h-6 text-slate-500 lg:hidden animate-pulse" /></div>
+          <div className="flex items-center justify-center"><ArrowRight className="w-4 h-4 text-slate-500 hidden lg:block" /></div>
 
-          {/* Visualization / Output */}
-          <div className="flex flex-col gap-4 w-full lg:w-1/5 z-10 justify-center">
-            <div className="text-center mb-2">
-              <span className="bg-fuchsia-900/50 text-fuchsia-300 text-[10px] uppercase font-bold px-3 py-1 rounded-full border border-fuchsia-700/50">4. Presentación / WAN</span>
+          {/* 4. Backend Systems */}
+          <div className="flex flex-col gap-3 min-w-[160px] z-10 justify-center">
+            <div className="text-center mb-1">
+              <span className="bg-emerald-900/50 text-emerald-300 text-[9px] uppercase font-bold px-2 py-1 rounded-full border border-emerald-700/50">4. Backend (Node.js)</span>
             </div>
-            <div className="bg-fuchsia-900/40 p-4 rounded-lg border border-fuchsia-500/30 text-center shadow-[0_0_20px_rgba(217,70,239,0.2)] hover:bg-fuchsia-800/40 transition-colors">
-              <Monitor className="w-8 h-8 text-fuchsia-400 mx-auto mb-2" />
-              <div className="text-sm font-bold text-white">Dashboard App</div>
-              <div className="text-[10px] text-fuchsia-300">Monitoreo UI</div>
-            </div>
-            
-            <div className="border-t border-dashed border-slate-600 my-1"></div>
-            
-            <div className="bg-slate-800/80 p-3 rounded-lg border border-slate-700 flex items-center justify-center gap-2 hover:bg-slate-700 transition-colors">
-              <Globe className="w-4 h-4 text-slate-400" />
-              <div className="text-center">
-                <div className="text-xs font-bold text-white">ENTEL GPON</div>
-                <div className="text-[10px] text-slate-400">Enlace Exterior (1 Gbps)</div>
+            <div className="bg-emerald-900/40 p-3 rounded-lg border border-emerald-500/30">
+              <Server className="w-5 h-5 text-emerald-400 mx-auto mb-2" />
+              <div className="space-y-1.5 text-center">
+                <div className="bg-slate-950/50 p-1 rounded text-[10px] text-emerald-100 font-mono">REST API</div>
+                <div className="bg-slate-950/50 p-1 rounded text-[10px] text-emerald-100 font-mono">WebSocket Server</div>
+                <div className="bg-slate-950/50 p-1 rounded text-[10px] text-emerald-100 font-mono">Motor Alertas</div>
+                <div className="bg-slate-950/50 p-1 rounded text-[9px] text-emerald-300 font-mono">Cliente MQTT</div>
               </div>
             </div>
-            
-            <div className="mt-1 bg-slate-950/60 p-2 rounded border border-fuchsia-700/30 text-center">
-              <div className="text-[9px] text-slate-400 font-bold uppercase tracking-wider mb-0.5">Protocolos</div>
-              <div className="text-[10px] text-fuchsia-300 font-mono">HTTP/TLS / WSS / React</div>
+          </div>
+
+          <div className="flex items-center justify-center"><ArrowRight className="w-4 h-4 text-slate-500 hidden lg:block" /></div>
+
+          {/* 5. Frontend & WAN */}
+          <div className="flex flex-col gap-3 min-w-[160px] z-10 justify-center">
+            <div className="text-center mb-1">
+              <span className="bg-fuchsia-900/50 text-fuchsia-300 text-[9px] uppercase font-bold px-2 py-1 rounded-full border border-fuchsia-700/50">5. UI & WAN</span>
+            </div>
+            <div className="bg-fuchsia-900/40 p-2.5 rounded-lg border border-fuchsia-500/30 text-center">
+              <Monitor className="w-6 h-6 text-fuchsia-400 mx-auto mb-1" />
+              <div className="text-[11px] font-bold text-white">Dashboard React</div>
+              <div className="text-[9px] text-fuchsia-300 font-mono">WebSocket (wss://)</div>
+            </div>
+            <div className="flex justify-center"><ArrowDown className="w-3 h-3 text-slate-500" /></div>
+            <div className="bg-slate-800/80 p-2.5 rounded-lg border border-slate-700 text-center">
+              <Globe className="w-5 h-5 text-slate-400 mx-auto mb-1" />
+              <div className="text-[11px] font-bold text-white">ENTEL GPON</div>
+              <div className="text-[9px] text-slate-400 font-mono">WAN 1 Gbps / Fiber</div>
             </div>
           </div>
 
@@ -210,6 +203,34 @@ export function NetworkView() {
             </div>
 
           </div>
+        </div>
+      </div>
+
+      <div className="bg-[#0f172a]/85 border border-slate-700/50 rounded-2xl p-6">
+        <h3 className="font-semibold text-white mb-6 flex items-center gap-2">
+          <Shield className="w-5 h-5 text-emerald-400" /> Control de Acceso y Persistencia de Datos
+        </h3>
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+          {[
+            { label: "Identidad y Sesiones", value: "OAuth 2.0 + JWT + MFA", color: "text-blue-400" },
+            { label: "Roles del Sistema", value: "RBAC (Admin, Técnico, Residente)", color: "text-indigo-400" },
+            { label: "Almacenamiento Híbrido", value: "PostgreSQL + InfluxDB", color: "text-emerald-400" },
+            { label: "Cifrado en Tránsito", value: "TLS 1.3 end-to-end", color: "text-cyan-400" },
+            { label: "Defensa Activa", value: "Firewall + IDS/IPS", color: "text-rose-400" },
+            { label: "Túneles VPN", value: "WireGuard / OpenVPN", color: "text-violet-400" },
+          ].map((item, i) => (
+            <div key={i} className="bg-slate-900/50 p-4 rounded-xl border border-slate-800 flex items-center gap-3">
+              <div className="bg-emerald-500/20 p-1.5 rounded-full">
+                <svg className="w-4 h-4 text-emerald-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M5 13l4 4L19 7" />
+                </svg>
+              </div>
+              <div>
+                <div className={`font-bold text-sm ${item.color}`}>{item.value}</div>
+                <div className="text-xs text-slate-400">{item.label}</div>
+              </div>
+            </div>
+          ))}
         </div>
       </div>
 
